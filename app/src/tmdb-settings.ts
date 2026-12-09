@@ -1,4 +1,5 @@
 import { TmdbError, type TmdbResource } from './tmdb-client.ts';
+import { forkMode, keySavedLabel } from './fork-mode.ts';
 import type { MetadataView, TmdbService } from './tmdb-service.ts';
 
 type ViewState = MetadataView<TmdbResource['kind']>['status'] | 'loading';
@@ -146,6 +147,7 @@ interface SettingsPort extends Pick<TmdbService, 'keyStatus' | 'cancelKeyCheck' 
 export function mountTmdbSettings(root: HTMLElement, service: SettingsPort, embedded = false, canAccessKeys = () => true,
     keyAccessMessage = () => 'Connect to Dropbox to access this key.') {
   root.innerHTML = layout;
+  if (forkMode.localOnly) root.querySelector('.key-storage-note')!.textContent = 'API keys and the GitHub token are stored as plain text in this browser.';
   if (embedded) root.replaceChildren(...root.querySelector('main')!.children, ...root.querySelectorAll('dialog'));
   const doc = root.ownerDocument;
   const dialog = root.querySelector('dialog')!;
@@ -174,7 +176,7 @@ export function mountTmdbSettings(root: HTMLElement, service: SettingsPort, embe
       const next = await service.keyStatus();
       if (request !== sequence || events.signal.aborted) return;
       state = next;
-      keyReport.textContent = !canAccessKeys() ? keyAccessMessage() : next.status === 'ready' ? 'Saved in Dropbox'
+      keyReport.textContent = !canAccessKeys() ? keyAccessMessage() : next.status === 'ready' ? keySavedLabel()
         : next.status === 'missing-key' ? 'No key saved' : 'Key refused. ' + (next.message ?? 'Check the saved token.');
       edit.textContent = next.status === 'missing-key' ? 'Add key' : 'Change';
       edit.disabled = service.store.role !== 'writer' || !canAccessKeys();

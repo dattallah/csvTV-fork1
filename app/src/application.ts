@@ -1,4 +1,5 @@
 import { isDisplaySetting } from './display-preferences.ts';
+import { forkMode } from './fork-mode.ts';
 import { deviceWatchRegion, watchRegionCodes } from './watch-regions.ts';
 import { mountNotices } from './notices.ts';
 import { createNoticeHistory } from './notice-history.ts';
@@ -302,6 +303,8 @@ export function mountApplication(root: HTMLElement, service: TmdbService, cacheU
       }
     };
     cloud.changed.addEventListener('change',updateStatus,options); updateStatus();
+  } else if (forkMode.localOnly) {
+    for (const status of root.querySelectorAll<HTMLElement>('.cloud-status')) status.hidden = true;
   }
   function go(next: Route, focusTarget?:SettingsFocus) {
     if (content.inert) return;

@@ -1,3 +1,17 @@
+# csvTV (Fork: attallah.de, ohne Dropbox)
+
+Dieser Fork läuft unter **https://attallah.de/csvTV-fork1/** (GitHub Pages) und funktioniert **ohne Dropbox**:
+
+- Deine Watch-Historie bleibt nur in diesem Browser (IndexedDB). Es gibt keine Synchronisierung zwischen Geräten.
+- Der TMDB-Key und andere API-Keys liegen als Klartext im `localStorage` des Browsers.
+- Sicherung: unter **Export** regelmäßig die CSV-Dateien herunterladen. Wenn die Browserdaten gelöscht werden, ist der Verlauf sonst weg.
+- Einrichtung: Seite öffnen → **Settings → TMDB key → Add key** → TMDB „API Read Access Token“ einfügen.
+- Dropbox wieder einschalten: in `app/src/main.ts` `const useDropbox = false;` auf `true` setzen.
+
+Deployment: `.github/workflows/deploy-github-pages.yml` (einmalig: Settings → Pages → Source „GitHub Actions“).
+
+---
+
 # csvTV
 
 Track TV and anime episodes, rewatches, ratings and lists. Your watch record syncs between devices through Dropbox.

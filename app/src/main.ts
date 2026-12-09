@@ -10,8 +10,13 @@ import { openingDropboxReturn } from './dropbox-return.ts';
 import { DropboxController } from './dropbox-controller.ts';
 import { DropboxDialogs } from './dropbox-dialogs.ts';
 import { OfflineShell, reloadOnlineBuild } from './offline.ts';
+import { enableLocalKeys } from './local-keys.ts';
+import { forkMode } from './fork-mode.ts';
 
 const root = document.querySelector<HTMLElement>('#app')!;
+// Fork: local-only mode. The watch record stays in this browser; Dropbox sync is switched off.
+const useDropbox = false;
+forkMode.localOnly = !useDropbox;
 let callback:ReturnType<typeof openingDropboxReturn>;
 let exchanging: {done: Promise<boolean>; cancel: () => void} | undefined;
 let session = 0;
@@ -79,32 +84,33 @@ async function open(notice?: string) {
       return (linked && appKey) || configured || appKey;
     });
     auth.showRegistration(binding);
-    const cloud = new DropboxController(auth,window,new DropboxDialogs(document));
+    const cloud = useDropbox ? new DropboxController(auth,window,new DropboxDialogs(document)) : undefined;
     const service = new TmdbService(device);
     const critics = new MdbListService(device);
     const imdb = new ImdbService(service);
     const mal = new MalService(service);
     const library = new TmdbLibrary(service, critics, imdb, mal);
-    if (offline.supported) cloud.reloadInstalledShell = async () => {
+    if (offline.supported && cloud) cloud.reloadInstalledShell = async () => {
       const reason = await offline.update(true);
       return offline.installedCopy ? reason : undefined;
     };
     // The production detail job publishes its committed changes through the store.
     const app = mountApplication(root, service, undefined, cloud, offline, critics, imdb, mal, {accountId:binding.accountId});
     closeServices = finishSubmittedCallback => {
-      cloud.close({finishSubmittedCallback});
+      cloud?.close({finishSubmittedCallback});
       app.dispose(); library.close(); mal.close(); imdb.close(); critics.close(); service.close();
     };
     // The compatible database is ready. A slow screen must not consume the
     // remaining lifetime of a one-use sign-in code.
     const authorization = callback.take();
-    const exchange = authorization && auth.finishCallback(window,authorization);
+    const exchange = cloud && authorization && auth.finishCallback(window,authorization);
     if (exchange) exchanging = {done:exchange,cancel:() => auth.close()};
     const reported = exchange && exchange.catch(error => {
-      if (current === session) cloud.report(cloud.failure(error));
+      if (current === session) cloud?.report(cloud.failure(error));
     }).finally(() => { if (exchanging?.done === exchange) exchanging = undefined; });
     await Promise.all([app.ready,reported]);
     if (current !== session) return;
+    if (!cloud) { await enableLocalKeys(device, () => current === session); return; }
     if (notice) cloud.report(notice);
     await cloud.refresh(true);
   } catch (error) {

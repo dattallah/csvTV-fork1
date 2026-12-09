@@ -1,4 +1,5 @@
 import type { MdbListService } from './mdblist-service.ts';
+import { keySavedLabel } from './fork-mode.ts';
 import { openPersonalDialog } from './personal-dialog.ts';
 import type { DeviceStore } from './storage.ts';
 
@@ -47,7 +48,7 @@ export function mountMdbListSettings(root: HTMLElement, service: MdbListService,
       report.textContent = !canAccessKeys() ? keyAccessMessage()
         : state.status === 'refused' ? 'Key refused. ' + (state.message || 'Check your MDBList key.')
         : state.status === 'throttled' ? (state.message || 'MDBList has paused requests.')
-        : saved ? 'Saved in Dropbox' : 'Optional · No key saved';
+        : saved ? keySavedLabel() : 'Optional · No key saved';
     } catch {
       if (current !== version) return;
       state = undefined;

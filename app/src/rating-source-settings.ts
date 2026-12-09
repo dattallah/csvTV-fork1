@@ -1,4 +1,5 @@
 import type { ImdbService } from './imdb-service.ts';
+import { keySavedLabel } from './fork-mode.ts';
 import type { MalService } from './mal-service.ts';
 import type { DeviceStore } from './storage.ts';
 import type { DropboxController } from './dropbox-controller.ts';
@@ -210,7 +211,7 @@ export function mountRatingSources(root: HTMLElement, job: Job, store: DeviceSto
       const refused = next.refused && (setting === 'github_token' && next.source === 'github' || setting === 'omdb_key' && next.source === 'omdb');
       find(select('value', setting)).textContent = unavailable ? keyAccessMessage()
         : refused ? (next.message || 'Credential refused.')
-        : setting === 'github_repo' ? (next.repository || 'owner/name') : configured ? 'Saved in Dropbox' : 'None saved';
+        : setting === 'github_repo' ? (next.repository || 'owner/name') : configured ? keySavedLabel() : 'None saved';
       const button = find<HTMLButtonElement>(select('edit', setting));
       button.textContent = configured ? 'Change' : 'Add'; button.disabled = store.role !== 'writer' || unavailable;
     }
