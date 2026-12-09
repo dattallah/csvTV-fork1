@@ -1,10 +1,7 @@
 name: Deploy csvTV to Cloudflare Pages
 
+# Fork: hosted on GitHub Pages (see deploy-github-pages.yml). Cloudflare deploy is manual only.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
   workflow_dispatch:
 
 permissions:

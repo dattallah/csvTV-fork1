@@ -1,0 +1,64 @@
+name: Deploy csvTV to GitHub Pages (attallah.de)
+
+# Publishes the app as a GitHub Pages project site. Because the user site
+# dattallah.github.io carries the custom domain attallah.de, this repository
+# is served at https://attallah.de/csvTV-fork1/
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: csvtv-github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out csvTV
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Test and package the app
+        working-directory: app
+        run: |
+          npm ci
+          CSVTV_BROWSER="$(command -v google-chrome)" npm test
+          node package-release.mjs
+          mkdir -p "$RUNNER_TEMP/csvtv-site"
+          unzip -q release/csvTV.zip -d "$RUNNER_TEMP/csvtv-site"
+          # Pages ignores Cloudflare's _headers; the CSP is also set via <meta> in index.html.
+          touch "$RUNNER_TEMP/csvtv-site/.nojekyll"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/csvtv-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
